@@ -29,3 +29,8 @@ export const feedbackSchema = z.object({
 });
 
 export type Pair = z.infer<typeof pairSchema>;
+
+export const signupSchema = z.object({
+  email: z.string().trim().max(254).email("enter a valid email address"),
+  terms: z.literal(true, { message: "accept the terms of use" }),
+});

@@ -120,3 +120,27 @@ describe("demo mode", () => {
     await expect(relatePairs(new MemoryStore(), [{ a: "cats", b: "dogs" }])).rejects.toThrow("not one of the demo pairs");
   });
 });
+
+describe("accounts", () => {
+  it("signs up once per email, shows usage and rotates the key", async () => {
+    const { signUp, rotateKey, accountView, AccountExists } = await import("@/lib/accounts");
+    const s = new MemoryStore();
+    const { key, account } = await signUp(s, "  Ana@Shop.ES ");
+    expect(account.email).toBe("ana@shop.es");
+    await expect(signUp(s, "ana@shop.es")).rejects.toBeInstanceOf(AccountExists);
+    const rec = (await lookupKey(s, key))!;
+    await addUsage(s, rec.owner, 40);
+    const view = await accountView(s, rec);
+    expect(view).toMatchObject({ plan: "free", pairsUsed: 40, pairsIncluded: 1000 });
+    const fresh = await rotateKey(s, rec);
+    expect(await lookupKey(s, key)).toBeNull();
+    expect((await lookupKey(s, fresh))?.owner).toBe("ana@shop.es");
+    expect((await accountView(s, (await lookupKey(s, fresh))!)).pairsUsed).toBe(40); // usage follows the account
+  });
+  it("validates sign-up input", async () => {
+    const { signupSchema } = await import("@/lib/schema");
+    expect(signupSchema.safeParse({ email: "not-an-email", terms: true }).success).toBe(false);
+    expect(signupSchema.safeParse({ email: "a@b.co", terms: false }).success).toBe(false);
+    expect(signupSchema.safeParse({ email: "a@b.co", terms: true }).success).toBe(true);
+  });
+});

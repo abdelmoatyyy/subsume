@@ -1,7 +1,9 @@
+import { GetKey } from "@/components/GetKey";
 import { Playground } from "@/components/Playground";
 import { DEMO_EXAMPLES, isDemo } from "@/lib/demo";
 
 const curl = `curl https://YOUR-DOMAIN/api/v1/relate \\
+  -H "Authorization: Bearer $SUBSUME_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"a": "from deep Mediterranean Sea",
        "b": "in Mediterranean"}'`;
@@ -26,6 +28,16 @@ export default function Home() {
           unrelated. It works in English, Spanish and Basque, and swapping the terms always gives the mirrored answer.
         </p>
         <Playground demo={demo} demoExamples={DEMO_EXAMPLES.map((e) => [e.a, e.b] as [string, string])} />
+      </section>
+
+      <section className="band" id="start">
+        <div className="wrap">
+          <h2>Get a free key</h2>
+          <p className="intro">
+            Free for 1,000 pairs a month, with no card. Use the key in your code, or in the catalog sorter if you'd rather not write any.
+          </p>
+          <GetKey />
+        </div>
       </section>
 
       <section className="band" id="uses">
@@ -80,14 +92,21 @@ export default function Home() {
             <pre><code>{curl}</code></pre>
             <pre><code>{response}</code></pre>
           </div>
-          {demo && <p className="caption">This is the demo&apos;s real answer for that pair. With the trained model the scores are probabilities and an API key is required.</p>}
+          <p className="caption">
+            {demo
+              ? "This deployment is in demo mode: the endpoints are open, answer only the ten demo pairs, and the scores are 1 or 0."
+              : "The scores in the response above are illustrative; the live model returns probabilities."}
+          </p>
         </div>
       </section>
 
       <section className="band" id="pricing">
         <div className="wrap">
           <h2>Rates</h2>
-          <p className="intro">Pay for the pairs you score. Repeated pairs come from the cache, so they return instantly.</p>
+          <p className="intro">
+            Pay for the pairs you score; repeated pairs come back from the cache instantly. Everyone starts on Free. During the beta,
+            paid plans are switched on by hand: ask from your account page.
+          </p>
           <div className="sheet">
             <table className="manifest">
               <thead>

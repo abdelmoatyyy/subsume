@@ -57,14 +57,14 @@ export async function authorise(req: Request, pairs: number): Promise<{ caller: 
     "x-ratelimit-reset": String(w.resetSeconds),
   };
   if (!w.ok) return { response: error(429, "rate limit exceeded", { ...rateHeaders, "retry-after": String(w.resetSeconds) }) };
-  if (!plan.overage && (await usage(store, key.hash)) + pairs > plan.monthlyPairs) {
+  if (!plan.overage && (await usage(store, key.owner)) + pairs > plan.monthlyPairs) {
     return { response: error(402, `monthly allowance of ${plan.monthlyPairs} pairs used up on the ${key.plan} plan`, rateHeaders) };
   }
   return { caller: { store, key, rateHeaders } };
 }
 
 export async function charge(caller: Caller, pairs: number) {
-  await addUsage(caller.store, caller.key.hash, pairs);
+  await addUsage(caller.store, caller.key.owner, pairs);
 }
 
 /** The client's IP as Vercel reports it, for limits on the public playground. */

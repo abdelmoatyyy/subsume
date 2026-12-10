@@ -6,7 +6,7 @@ It is built on our system for SemEval-2027 Task 2 (DiCo-NLI): a multilingual NLI
 
 ```
 subsume/
-├── vercel.full.json       full product: one Vercel project, two services
+├── vercel.json            one Vercel project, two services (the live service)
 ├── web/                   Next.js: playground, docs, /api gateway (public)
 │   ├── app/               pages and API routes
 │   ├── lib/               keys, limits, cache, model client, validation
@@ -71,20 +71,19 @@ To use the real model locally, leave out `BACKEND=stub`. The service then downlo
 
 With Docker, `docker compose up --build` does both steps.
 
-## Deploy the demo on Vercel (no model, recommended to start)
+## What customers get
 
-The site runs in **demo mode** whenever no model service is configured, so the model never has to be deployed. In demo mode it answers ten hard-coded pairs, in either order, from the official labels of the DiCo-NLI development set (`web/lib/demo.ts`). Our SemEval system predicts all ten correctly. The ten pairs cover all four relations and English, Spanish, Basque and one English–Spanish pair. Any other pair gets a clear "not one of the demo pairs" answer (status 422). No API key, Redis or environment variable is needed.
+- **A free key in seconds.** The home page issues a Free key (1,000 pairs a month) from an email address, with no card. Keys are stored only as hashes and shown once.
+- **The API.** Relate one pair, a batch of 100 pairs, or a whole taxonomy mapping. Full reference at `/docs`.
+- **The catalog sorter** at `/map`. Paste or upload terms and taxonomy nodes, sort them, and download the result as CSV. No code needed.
+- **An account page** at `/account`. It shows usage against the plan and lets the customer replace a lost or leaked key; usage follows the account.
+- **Terms of use** at `/terms`: a beta draft, to be reviewed before charging.
 
-1. Push this folder to GitHub.
-2. In Vercel, choose **Add New → Project** and import the repository.
-3. Set **Root Directory** to `web`. Vercel detects Next.js.
-4. Click **Deploy**. That's it.
+Paid plans are switched on by hand during the beta (set `plan` on the key record in Redis). Set `NEXT_PUBLIC_CONTACT_EMAIL` so the upgrade line links to you. Stripe billing is the next step.
 
-The playground, `/docs` (which lists the ten pairs) and the `/api/v1/*` endpoints all work. In demo mode the endpoints are open, with a limit of 30 requests per minute per IP. To change the examples, edit `DEMO_EXAMPLES` in `web/lib/demo.ts`.
+## Deploy the live service on Vercel
 
-## Deploy the full product on Vercel (with the model)
-
-Rename `vercel.full.json` to `vercel.json`, set the project's Root Directory back to the repository root, and follow the steps below.
+`vercel.json` deploys both services. Keep the project's Root Directory at the repository root.
 
 The project uses [Vercel Services](https://vercel.com/docs/services) and the [Container runtime](https://vercel.com/docs/functions/runtimes/container). Both are in beta. Vercel's Hobby plan is for non-commercial use only, so a business needs the Pro plan.
 
@@ -98,8 +97,9 @@ The project uses [Vercel Services](https://vercel.com/docs/services) and the [Co
    - `MODEL_ID`: optional. Leave it unset to serve the zero-shot preview; set it to your fine-tuned model once it is published.
    - `HF_TOKEN`: only if that model repository is private.
    - `MODEL_VERSION`: change it whenever the model changes, so old cached answers are not served.
+   - `NEXT_PUBLIC_CONTACT_EMAIL`: where customers ask for a paid plan.
 4. Deploy, then check `https://<your-domain>/api/health`. It should return `"ok": true`.
-5. Create customer keys from your machine:
+5. Customers now sign up on the home page. To issue a key on a paid plan by hand:
    ```bash
    cd web && npx vercel link && npx vercel env pull .env.local
    set -a && . ./.env.local && set +a && npm run create-key -- customer@company.com startup
@@ -108,6 +108,10 @@ The project uses [Vercel Services](https://vercel.com/docs/services) and the [Co
 **Model weights and the container build.** The Dockerfile downloads the model into the image, using its `MODEL_ID` build argument, so a cold start doesn't wait for the network. If you set a different `MODEL_ID` as a project variable, the service notices that the baked model is not the one asked for and downloads the right one on first use. To bake your own model in, change the `ARG MODEL_ID=` default in `inference/Dockerfile`.
 
 **Other hosts.** The same `inference` image runs unchanged on Google Cloud Run, Fly.io or Render. Deploy it there, remove the `inference` service and its binding from `vercel.json`, and set `INFERENCE_URL` on the web project by hand.
+
+## Demo-only deployment (no model)
+
+If you only want the landing page with ten hard-coded answers, set the Vercel project's **Root Directory** to `web` and deploy. With no model service configured, the site switches to demo mode by itself: it answers ten labelled pairs from the DiCo-NLI development set, the endpoints are open, and the catalog sorter is disabled.
 
 ## Train and publish the production model
 
@@ -132,6 +136,10 @@ It prints the development Weighted F1 of the four tracks. Publish the model only
 
 To retrain with customer corrections, export the `feedback` list from Redis and keep only entries with `consent: true`. Write them as a CSV with columns `a,b,label`, where label is the task label such as `FORWARD_ENTAILMENT`, and pass it with `--extra`.
 
+## Pitch game
+
+`web/public/pitch/index.html` is the investor pitch played as a game: ten rounds of real DiCo-NLI development pairs, each answer unsealing one pitch slide. It is a single self-contained page, served by the site at `/pitch/index.html` (linked in the footer), and it also opens straight from disk in a browser. Fill in the two blanks on slide 10 (design partners and funding) before showing it.
+
 ## API
 
 | Method and path | Body | Limit |
@@ -141,6 +149,9 @@ To retrain with customer corrections, export the `feedback` list from Redis and 
 | `POST /api/v1/map` | `{terms, taxonomy, top?}` | 2,000 term × node pairs |
 | `POST /api/v1/feedback` | `{a, b, expected, consent?}` | |
 | `POST /api/playground` | `{a, b}` | no key; 10 per minute per IP |
+| `POST /api/signup` | `{email, terms: true}` | 3 per minute per IP; one account per email |
+| `GET /api/account` | (key) | |
+| `POST /api/account/rotate` | (key) | |
 | `GET /api/health` | | |
 
 Authenticate with `Authorization: Bearer <key>`. The full reference is at `/docs` on the running site.
@@ -148,7 +159,7 @@ Authenticate with `Authorization: Bearer <key>`. The full reference is at `/docs
 ## Tests
 
 ```bash
-cd web && npm test && npm run build        # 8 unit tests + production build
+cd web && npm test && npm run build        # 12 unit tests + production build
 cd inference && pytest -q                  # 9 tests with tiny offline models
 ```
 

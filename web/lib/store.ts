@@ -8,6 +8,7 @@ export interface Store {
   /** Increment a counter by `by`; set its expiry when it is created. Returns the new value. */
   incr(key: string, by: number, ttlSeconds?: number): Promise<number>;
   push(key: string, value: unknown, maxLength: number): Promise<void>;
+  del(key: string): Promise<void>;
   ping(): Promise<boolean>;
   readonly kind: "upstash" | "memory";
 }
@@ -34,6 +35,9 @@ class UpstashStore implements Store {
     p.lpush(key, JSON.stringify(value));
     p.ltrim(key, 0, max - 1);
     await p.exec();
+  }
+  async del(key: string) {
+    await this.r.del(key);
   }
   async ping() {
     try {
@@ -70,6 +74,9 @@ export class MemoryStore implements Store {
   async push(key: string, value: unknown, max: number) {
     const list = ((this.live(key)?.v as unknown[]) ?? []).slice(0, max - 1);
     this.m.set(key, { v: [value, ...list], exp: 0 });
+  }
+  async del(key: string) {
+    this.m.delete(key);
   }
   async ping() {
     return true;

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack the pitch</title>
+<meta name="claude:search" content="An investor pitch for Subsume played as a ten-round packing game. Each round shows two labelled cartons; the player decides whether they go in the same box, one inside the other, or in separate boxes, and each answer unseals one slide of the pitch. Kraft-paper packing table look with rubber stamps, a score, streaks and a pitch manifest at the end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil:wght@700;800;900&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a fun, confident packing-room game that is also a real investor pitch.
+   IDEA: the packing table: parcels arrive, you decide how they fit, a stamp lands, a slip comes out.
+   PICTURE: two open kraft cartons with paper labels that move, nest, tape or split on each answer.
+   COLOUR and TYPE: kraft table, paper slips, ink; red and blue stamp inks. Big Shoulders Stencil + Archivo.
+   LAYOUT: top bar with score; the table as the big picture; four tag buttons; the slip; the manifest. */
+:root{color-scheme:light dark;--bg:light-dark(#d1a46c,#2b1d10);--ink:light-dark(#24170c,#f3e6d0);--soft:light-dark(#4a2f15,#d8bf98);--paper:#f7f4ec;--pink:#24170c;--red:#9a2414;--blue:#1f3d9e;--grain:light-dark(rgba(74,47,21,.07),rgba(0,0,0,.18));--st:'Big Shoulders Stencil',Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) repeating-linear-gradient(92deg,transparent 0 22px,var(--grain) 22px 24px);color:var(--ink);font:16px/1.55 Archivo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--st);font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(40px,6vw,64px)}
+.top p{margin:6px 0 0;max-width:62ch;color:var(--soft)}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.hud div{background:var(--paper);color:#24170c;border:2px solid #24170c;border-radius:6px;padding:6px 14px;min-width:92px}
+.hud b{display:block;font-family:var(--st);font-size:30px;line-height:1}
+.hud span{font-size:13px;color:#4a2f15}
+.dots{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.dots i{width:22px;height:22px;border:2px solid var(--ink);border-radius:4px;opacity:.55}
+.dots i.ok{background:var(--blue);border-color:var(--blue);opacity:1}
+.dots i.no{background:var(--red);border-color:var(--red);opacity:1}
+.dots i.now{opacity:1;box-shadow:0 0 0 3px var(--paper)}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Pack the pitch</h1>
+      <p>Subsume’s investor pitch, played on the packing table. Decide how each pair of labels fits together. Every parcel you pack unseals one slide.</p>
+      <div class="dots" id="dots" aria-label="Rounds"></div>
+    </div>
+    <div class="hud" aria-live="polite">
+      <div><b id="hRound">1/10</b><span>Parcel</span></div>
+      <div><b id="hScore">0</b><span>Score</span></div>
+      <div><b id="hStreak">0</b><span>Streak</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.table{position:relative;margin-top:22px;height:clamp(300px,42vw,430px);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.10));box-shadow:inset 0 -18px 0 rgba(0,0,0,.08);overflow:hidden}
+.lang{position:absolute;left:16px;top:14px;background:var(--paper);color:#24170c;border-radius:4px;padding:2px 10px;font-size:13px;font-weight:600;z-index:8}
+.c{position:absolute;bottom:13%;width:clamp(128px,31%,290px);aspect-ratio:1/0.92;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,.8,.3,1.15)}
+.c.a{left:9%}.c.b{right:9%}
+.nt,.nt .c{transition:none!important}
+.bk{z-index:1}.fr{z-index:4}
+.bk::before{content:"";position:absolute;left:4%;right:4%;top:6%;height:20%;background:linear-gradient(#3d2610,#6b4520);border-radius:4px 4px 0 0}
+.bk::after{content:"";position:absolute;left:-7%;right:-7%;top:-2%;height:16%;background:linear-gradient(90deg,#c9975a 0 18%,transparent 18% 82%,#c9975a 82%);clip-path:polygon(0 100%,10% 0,22% 100%,78% 100%,90% 0,100% 100%);filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.face{position:absolute;left:0;right:0;top:20%;bottom:0;border-radius:3px 3px 6px 6px;background:linear-gradient(180deg,#c48d4f,#b47c3f 70%,#a56f36);box-shadow:0 14px 18px -10px rgba(36,23,12,.55),inset 0 3px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;padding:8%}
+.face::before{content:"";position:absolute;left:44%;width:12%;top:0;height:26%;background:rgba(231,214,176,.55)}
+.lbl{position:relative;background:var(--paper);color:#24170c;border-radius:3px;padding:8px 10px 9px;width:100%;box-shadow:0 2px 0 rgba(0,0,0,.18);font-weight:600;font-size:clamp(13px,1.6vw,17px);line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.lbl em{display:block;font-style:normal;font-family:var(--st);font-size:24px;line-height:1;color:var(--blue)}
+.c.b .lbl em{color:var(--red)}
+.tape{position:absolute;z-index:6;width:64px;height:28%;background:repeating-linear-gradient(90deg,rgba(236,222,186,.92) 0 6px,rgba(224,206,163,.92) 6px 8px);transform:scaleY(0);transform-origin:top;transition:transform .35s .4s;border-radius:2px}
+.tape.on{transform:scaleY(1)}
+.stamp{position:absolute;z-index:9;right:4%;top:6%;font-family:var(--st);font-weight:900;font-size:clamp(30px,5vw,52px);line-height:1;padding:8px 18px 4px;border:6px double currentColor;border-radius:8px;transform:rotate(-8deg);opacity:0;pointer-events:none;background:rgba(247,244,236,.7)}
+.stamp.ok{color:var(--blue)}.stamp.no{color:var(--red)}
+.stamp.on{animation:thunk .32s cubic-bezier(.2,.9,.3,1.2) .55s both}
+@keyframes thunk{from{opacity:0;transform:rotate(-14deg) scale(1.7)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.arrive .c{animation:arr .5s cubic-bezier(.2,.8,.2,1) both}.arrive .c.b{animation-delay:.12s}
+@keyframes arr{from{opacity:0;translate:0 -40px}to{opacity:1;translate:0 0}}
+.end{position:absolute;inset:0;z-index:10;background:var(--paper);color:#24170c;display:none;flex-direction:column;justify-content:center;padding:clamp(20px,4vw,48px);gap:10px}
+.end.on{display:flex}
+.end h2{font-size:clamp(34px,5vw,52px)}
+.end p{margin:0;max-width:60ch}
+</style>
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="table" id="table">
+      <span class="lang" id="lang">English</span>
+      <div class="c a bk"></div>
+      <div class="c a fr"><div class="face"><div class="lbl"><em>A</em><span id="ta"></span></div></div></div>
+      <div class="c b bk"></div>
+      <div class="c b fr"><div class="face"><div class="lbl"><em>B</em><span id="tb"></span></div></div></div>
+      <div class="tape" id="tape"></div>
+      <div class="stamp" id="stamp"></div>
+      <div class="end" id="end" aria-live="polite">
+        <h2 id="endH">Manifest complete</h2>
+        <p id="endP"></p>
+        <div class="row"><button class="go" id="again">Play again</button><a class="go ghost" href="#manifest">Read the whole pitch</a></div>
+      </div>
+    </div>
+
+<style>
+.ask{margin:22px 0 10px;line-height:1.05;font-family:var(--st);font-weight:800;font-size:32px}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.choices button{position:relative;min-height:64px;border:3px solid #24170c;border-radius:8px 8px 8px 22px;background:var(--paper);color:#24170c;font-family:var(--st);font-weight:800;font-size:26px;line-height:1;padding:10px 12px 8px 30px;text-align:left;box-shadow:0 4px 0 #24170c;transition:transform .12s,box-shadow .12s}
+.choices button::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:2px solid #24170c;background:var(--bg)}
+.choices button small{display:block;font:500 13px Archivo,Arial,sans-serif;color:#4a2f15;margin-top:4px}
+.choices button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 #24170c}
+.choices button:disabled{cursor:default;opacity:.5}
+.choices button.right{opacity:1;background:#dfe5fa;border-color:var(--blue);box-shadow:0 4px 0 var(--blue)}
+.choices button.wrong{opacity:1;background:#f6dcd6;border-color:var(--red);box-shadow:0 4px 0 var(--red)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.go{display:inline-flex;align-items:center;min-height:48px;border:0;border-radius:6px;background:#24170c;color:#f7f4ec;font-family:var(--st);font-weight:800;font-size:24px;padding:8px 22px 5px;text-decoration:none}
+.go.ghost{background:transparent;color:inherit;border:3px solid currentColor}
+.out{display:none;margin-top:20px;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}
+.out.on{display:grid}
+.verdict p{margin:0 0 8px;max-width:52ch}
+.verdict .src{font-size:13px;color:var(--soft)}
+.slip{background:var(--paper);color:#24170c;border-radius:4px;padding:22px 24px 20px;box-shadow:0 10px 22px -12px rgba(36,23,12,.7);border-top:10px dashed rgba(36,23,12,.18);animation:slip .5s .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes slip{from{opacity:0;transform:translateY(26px) rotate(1.5deg)}to{opacity:1;transform:none}}
+.slip small{font-size:13px;color:#4a2f15}
+.slip h3{font-size:clamp(30px,3.4vw,40px);margin:4px 0 10px}
+.slip p{margin:0 0 8px}
+@media(max-width:760px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.out.on{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.c{width:40%}.c.a{left:5%}.c.b{right:5%}.choices button{font-size:22px}}
+</style>
+    <p class="ask" id="ask">How do these two labels fit?</p>
+    <div class="choices" id="choices">
+      <button data-r="same">Same box<small>They mean the same · key 1</small></button>
+      <button data-r="narrower">A goes in B<small>A is the narrower one · key 2</small></button>
+      <button data-r="broader">B goes in A<small>B is the narrower one · key 3</small></button>
+      <button data-r="unrelated">Separate boxes<small>Neither fits the other · key 4</small></button>
+    </div>
+    <div class="out" id="out">
+      <div class="verdict">
+        <p id="vText"></p>
+        <p class="src" id="vSrc"></p>
+        <div class="row"><button class="go" id="next">Next parcel</button></div>
+      </div>
+      <article class="slip" id="slip"></article>
+    </div>
+  </div>
+</main>
+
+<style>
+.man h2{font-size:clamp(36px,4.5vw,52px)}
+.man .head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.man .head p{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.list li{display:flex;gap:16px;background:var(--paper);color:#24170c;border-radius:4px;padding:18px 20px}
+.list .no{font-family:var(--st);font-weight:900;font-size:40px;line-height:.9;color:var(--blue);flex:none;width:44px}
+.list h3{font-size:28px;margin-bottom:6px}
+.list p{margin:0 0 6px;font-size:15px}
+.list li.sealed{background:repeating-linear-gradient(135deg,#e9dcc2 0 12px,#e2d2b4 12px 24px)}
+.list li.sealed .no{color:#8a6a45}
+.list .seal{color:#4a2f15}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+@media(max-width:760px){.list{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band man" id="manifest">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>The pitch manifest</h2>
+        <p>Ten slides, one per parcel. Slides you have unsealed stay open here.</p>
+      </div>
+      <button class="go ghost" id="unseal">Unseal all and skip the game</button>
+    </div>
+    <ol class="list" id="list"></ol>
+    <p class="note">All ten pairs and their labels come from the SemEval-2027 Task 2 (DiCo-NLI) development set. The blanks on slide 10 are for the team to fill in.</p>
+  </div>
+</section>
+
+<script>
+{
+const R=[
+ {a:"A youthful male child",b:"A young boy",l:"English",r:"same",src:"dico_phrasis_0000726__en-en",
+  h:"Close labels are easy to spot",p:["A youthful male child and a young boy mean the same thing. People see that at once, and any similarity search agrees.","The hard part comes when two labels are close but not equal: which one holds the other?"]},
+ {a:"from deep Mediterranean Sea",b:"in Mediterranean",l:"English",r:"narrower",src:"dico_phrasis_0001324__en-en",
+  h:"The problem: similarity has no direction",p:["Search and embedding tools give one closeness score. They can’t say that the deep Mediterranean sits inside the Mediterranean, and not the other way round.","Teams that merge catalogs, map job titles or line up taxonomies still sort these pairs by hand."]},
+ {a:"Microsoft Office",b:"la suite de software de productividad de Microsoft",l:"English and Spanish",r:"same",src:"dico_phrasis_0000712__en-es",
+  h:"Works across English, Spanish and Basque",p:["Pairs can mix languages: Microsoft Office matches its Spanish description.","One model covers all three languages and the pairs between them, so a multilingual catalog needs no per-language setup."]},
+ {a:"Todos los corredores del Maratón de Londres",b:"Maratón de Londres",l:"Spanish",r:"narrower",src:"dico_phrasis_0001346__es-es",
+  h:"The product: one call, four answers",p:["Send two labels to the Subsume API and get back same, narrower, broader or unrelated, with a score for each.","Keys are self-serve: sign up on the site, copy the key, start on the free plan. An account page shows usage and replaces a key."]},
+ {a:"su visita a un santuario",b:"su visita a un santuario de guerra",l:"Spanish",r:"broader",src:"dico_phrasis_0000002__es-es",
+  h:"How it works: read the pair both ways",p:["The model reads A then B, and B then A, and combines the two readings. The answer for B and A is always the exact mirror of the answer for A and B, so a catalog never contradicts itself.","It runs on an open-weights multilingual NLI model (mDeBERTa). No paid LLM API."]},
+ {a:"on the grass",b:"by a tree",l:"English",r:"unrelated",src:"dico_phrasis_0002044__en-en",
+  h:"Proof: tested in SemEval-2027 Task 2",p:["On the DiCo-NLI development set our system scored 0.810 mean weighted F1 and 0.899 SoftCons. A single mDeBERTa model alone scored 0.801.","Every pair in this game comes from that set, with its official label."]},
+ {a:"AEBetako Ekialdeko Kostaldera",b:"Ekialdeko Kostaldera",l:"Basque",r:"narrower",src:"dico_phrasis_0001352__eu-eu",
+  h:"Catalog sorter: a whole taxonomy at once",p:["Paste your terms and your category tree. The sorter ranks where each term belongs and hands back a CSV.","A first test needs no code, which makes it the sales demo too."]},
+ {a:"in the pool",b:"inside a swimming pool",l:"English",r:"same",src:"dico_phrasis_0000731__en-en",
+  h:"Who pays",p:["Our first guesses at buyers, still to test in interviews: marketplaces merging supplier feeds, e-commerce catalog teams, HR platforms mapping job titles, and content teams working in several languages."]},
+ {a:"fuera del agua",b:"a través del agua",l:"Spanish",r:"unrelated",src:"dico_phrasis_0001952__es-es",
+  h:"Business model: pay per pair",p:["Free: 1,000 pairs a month. Startup: €49 for 100,000. Business: €499 for 2 million. Enterprise: custom volume and support.","These prices are hypotheses to test with design partners."]},
+ {a:"anti-protest law",b:"anti-protest laws",l:"English",r:"broader",src:"dico_phrasis_0000004__en-en",
+  h:"What’s next, and the ask",p:["Built and tested locally: the site, sign-up, keys, usage limits, account page and catalog sorter, set up for Vercel with Upstash Redis.","Next: put the model service live, shrink the model to about 150 MB with int8 (an estimate, not yet built), and sign the first design partners.","Our ask: ____ design partners and ____ in pre-seed funding."]}
+];
+const NAME={same:"Same box",narrower:"A goes in B",broader:"B goes in A",unrelated:"Separate boxes"};
+const WHY={same:"They mean the same thing, so they share one box.",narrower:"A is the narrower one: everything A covers, B covers too.",broader:"A is the broader one: B fits inside it.",unrelated:"Neither fits inside the other, and they don’t mean the same."};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const table=$("#table"), btns=$$("#choices button");
+let i=0,score=0,streak=0,res=[],locked=false,unsealed=false,timers=[],best=0;
+try{best=+localStorage.getItem("subsume-pitch-best")||0}catch(e){}
+
+const slipHTML=k=>`<small>Slide ${k+1} of 10</small><h3>${esc(R[k].h)}</h3>${R[k].p.map(p=>`<p>${esc(p)}</p>`).join("")}`;
+function drawList(){
+  $("#list").innerHTML=R.map((r,k)=>{const open=unsealed||res[k]!==undefined;
+    return `<li class="${open?"open":"sealed"}"><span class="no">${k+1}</span><div><h3>${open?esc(r.h):"Sealed slide"}</h3>${open?r.p.map(p=>`<p>${esc(p)}</p>`).join(""):`<p class="seal">Pack parcel ${k+1} to open it.</p>`}</div></li>`}).join("");
+}
+function hud(){
+  $("#hRound").textContent=`${Math.min(i+1,10)}/10`;$("#hScore").textContent=score;$("#hStreak").textContent=streak;
+  $("#dots").innerHTML=R.map((_,k)=>`<i class="${res[k]===true?"ok":res[k]===false?"no":k===i?"now":""}" title="Parcel ${k+1}"></i>`).join("");
+}
+const parts=s=>$$(".c."+s);
+function setT(s,t,zb,zf){const [bk,fr]=parts(s);bk.style.transform=fr.style.transform=t;bk.style.zIndex=zb;fr.style.zIndex=zf}
+function reset(){
+  timers.forEach(clearTimeout);timers=[];
+  table.classList.add("nt");setT("a","",1,4);setT("b","",1,4);$("#tape").classList.remove("on");
+  void table.offsetWidth;table.classList.remove("nt");
+}
+function load(){
+  reset();const r=R[i];locked=false;
+  $("#ta").textContent=r.a;$("#tb").textContent=r.b;$("#lang").textContent=r.l;
+  const st=$("#stamp");st.className="stamp";st.textContent="";
+  btns.forEach(b=>{b.disabled=false;b.classList.remove("right","wrong")});
+  $("#out").classList.remove("on");$("#end").classList.remove("on");
+  table.classList.remove("arrive");void table.offsetWidth;table.classList.add("arrive");
+  hud();
+}
+function move(rel){
+  const A=parts("a")[1],B=parts("b")[1],h=A.offsetHeight,w=A.offsetWidth;
+  const ax=A.offsetLeft+w/2,bx=B.offsetLeft+w/2,d=bx-ax;
+  if(rel==="same"){const g=(d-w)/2;setT("a",`translateX(${g}px)`,1,4);setT("b",`translateX(${-g}px)`,1,4);
+    const tp=$("#tape");tp.style.left=`${(ax+bx)/2-32}px`;tp.style.top=`${A.offsetTop+h*.2}px`;tp.classList.add("on")}
+  else if(rel==="narrower"||rel==="broader"){const inA=rel==="narrower",m=inA?"a":"b",o=inA?"b":"a",dx=inA?d:-d;
+    setT(o,"",1,6);setT(m,`translate(${dx}px,${-h*1.15}px) scale(.55)`,2,3);
+    timers.push(setTimeout(()=>setT(m,`translate(${dx}px,${-h*.68}px) scale(.55)`,2,3),430))}
+  else{setT("a","translateX(-18px) rotate(-7deg)",1,4);setT("b","translateX(18px) rotate(7deg)",1,4)}
+}
+function answer(choice){
+  if(locked||i>=R.length)return;locked=true;
+  const r=R[i],ok=choice===r.r;res[i]=ok;streak=ok?streak+1:0;if(ok)score+=100+25*(streak-1);
+  move(r.r);
+  const st=$("#stamp");st.textContent=ok?"Packed":"Wrong box";st.className=`stamp ${ok?"ok":"no"}`;void st.offsetWidth;st.classList.add("on");
+  btns.forEach(b=>{b.disabled=true;if(b.dataset.r===r.r)b.classList.add("right");else if(b.dataset.r===choice)b.classList.add("wrong")});
+  $("#vText").textContent=ok?`Packed. ${WHY[r.r]}${streak>1?` Streak of ${streak}: +${25*(streak-1)} bonus.`:""}`:`Wrong box. The official label is “${NAME[r.r]}”. ${WHY[r.r]}`;
+  $("#vSrc").textContent=`Pair ${r.src} from the DiCo-NLI development set.`;
+  $("#slip").innerHTML=slipHTML(i);const s=$("#slip");s.style.animation="none";void s.offsetWidth;s.style.animation="";
+  $("#next").textContent=i===R.length-1?"Open the manifest":"Next parcel";
+  $("#out").classList.add("on");drawList();hud();$("#next").focus({preventScroll:true});
+}
+function finish(){
+  i=R.length;const n=res.filter(Boolean).length;
+  if(score>best){best=score;try{localStorage.setItem("subsume-pitch-best",String(best))}catch(e){}}
+  $("#endH").textContent=n===10?"A perfect manifest":n>=7?"Nicely packed":"The table needs Subsume";
+  $("#endP").textContent=`You packed ${n} of 10 for ${score} points (your best: ${best}). Our SemEval system labelled all ten of these pairs correctly. All ten slides are now in the manifest below.`;
+  $("#end").classList.add("on");$("#out").classList.remove("on");btns.forEach(b=>{b.disabled=true;b.classList.remove("right","wrong")});hud();$("#hRound").textContent="10/10";drawList();
+}
+function next(){if(!locked)return;i+1<R.length?(i++,load()):finish()}
+btns.forEach(b=>b.addEventListener("click",()=>answer(b.dataset.r)));
+$("#next").addEventListener("click",next);
+$("#again").addEventListener("click",()=>{i=0;score=0;streak=0;res=[];drawList();load()});
+$("#unseal").addEventListener("click",()=>{unsealed=true;drawList();$("#unseal").disabled=true;$("#unseal").textContent="All slides unsealed"});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;
+  const k={"1":"same","2":"narrower","3":"broader","4":"unrelated"}[e.key];
+  if(k&&!locked)answer(k);else if((e.key==="ArrowRight"||e.key==="n")&&locked&&i<R.length)next()});
+drawList();load();
+}
+</script>
+</body>
+</html>

@@ -87,6 +87,15 @@ export default function Docs() {
       <h3>POST /api/v1/feedback</h3>
       <p>Report a wrong answer. With <code>consent: true</code> the pair may be used to retrain the model. Free of charge.</p>
       <pre className="code"><code>{feedback}</code></pre>
+      <h3>POST /api/signup</h3>
+      <p>
+        Body <code>{"{"}&quot;email&quot;: &quot;you@company.com&quot;, &quot;terms&quot;: true{"}"}</code>. Opens a Free account and returns its key
+        once. One account per email; a second sign-up returns 409.
+      </p>
+      <h3>GET /api/account</h3>
+      <p>With your key: plan, pairs scored this month, the monthly allowance and when it resets.</p>
+      <h3>POST /api/account/rotate</h3>
+      <p>With your key: returns a new key. The old key stops working at once; monthly usage carries over.</p>
       <h3>GET /api/health</h3>
       <p>Status of the gateway, the store and the model service. No key needed.</p>
 
