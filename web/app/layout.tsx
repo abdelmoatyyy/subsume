@@ -30,16 +30,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav aria-label="Main">
             <Link href="/map">Sort a catalog</Link>
             <Link href="/docs" className="wide">API docs</Link>
-            <Link href="/#pricing" className="wide">Pricing</Link>
+            <Link href="/product" className="wide">Product</Link>
+            <Link href="/product#pricing" className="wide">Pricing</Link>
             <Link href="/account">Account</Link>
-            <Link href="/#start" className="navcta">Get a key</Link>
+            <Link href="/product#start" className="navcta">Get a key</Link>
           </nav>
         </header>
         <main>{children}</main>
         <footer>
           <div className="wrap">
             <span>Subsume. Built on our SemEval-2027 Task 2 (DiCo-NLI) system.</span>
-            <span><Link href="/terms">Terms</Link> · <Link href="/docs">API docs</Link> · <a href="/api/health">Status</a> · <a href="/pitch/index.html">Pitch game</a></span>
+            <span><Link href="/terms">Terms</Link> · <Link href="/docs">API docs</Link> · <a href="/api/health">Status</a> · <Link href="/">Pitch game</Link></span>
           </div>
         </footer>
       </body>

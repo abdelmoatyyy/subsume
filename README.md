@@ -73,7 +73,7 @@ With Docker, `docker compose up --build` does both steps.
 
 ## What customers get
 
-- **A free key in seconds.** The home page issues a Free key (1,000 pairs a month) from an email address, with no card. Keys are stored only as hashes and shown once.
+- **A free key in seconds.** The product page (`/product`) issues a Free key (1,000 pairs a month) from an email address, with no card. Keys are stored only as hashes and shown once.
 - **The API.** Relate one pair, a batch of 100 pairs, or a whole taxonomy mapping. Full reference at `/docs`.
 - **The catalog sorter** at `/map`. Paste or upload terms and taxonomy nodes, sort them, and download the result as CSV. No code needed.
 - **An account page** at `/account`. It shows usage against the plan and lets the customer replace a lost or leaked key; usage follows the account.
@@ -99,7 +99,7 @@ The project uses [Vercel Services](https://vercel.com/docs/services) and the [Co
    - `MODEL_VERSION`: change it whenever the model changes, so old cached answers are not served.
    - `NEXT_PUBLIC_CONTACT_EMAIL`: where customers ask for a paid plan.
 4. Deploy, then check `https://<your-domain>/api/health`. It should return `"ok": true`.
-5. Customers now sign up on the home page. To issue a key on a paid plan by hand:
+5. Customers now sign up on the product page (`/product`). To issue a key on a paid plan by hand:
    ```bash
    cd web && npx vercel link && npx vercel env pull .env.local
    set -a && . ./.env.local && set +a && npm run create-key -- customer@company.com startup
@@ -138,7 +138,7 @@ To retrain with customer corrections, export the `feedback` list from Redis and 
 
 ## Pitch game
 
-`web/public/pitch/index.html` is the investor pitch played as a game: ten rounds of real DiCo-NLI development pairs, each answer unsealing one pitch slide. It is a single self-contained page, served by the site at `/pitch/index.html` (linked in the footer), and it also opens straight from disk in a browser. Fill in the two blanks on slide 10 (design partners and funding) before showing it.
+`web/public/pitch/index.html` is the investor pitch played as a game: ten rounds of real DiCo-NLI development pairs, each answer unsealing one pitch slide. It is the site's home page: `/` serves it (a rewrite in `web/next.config.ts`), and its "Try the product" button leads to the product landing page at `/product` (sign-up, playground, pricing). It is one self-contained file, so it also opens straight from disk in a browser. Fill in the two blanks on slide 10 (design partners and funding) before showing it.
 
 ## API
 
