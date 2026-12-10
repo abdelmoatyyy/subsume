@@ -28,7 +28,7 @@ const feedback = `POST /api/v1/feedback
 
 export default function Docs() {
   return (
-    <div className="wrap doc">
+    <div className="wrap doc"><div className="sheet">
       <h1>API docs</h1>
       <p>
         Every endpoint takes and returns JSON. Authenticate with <code>Authorization: Bearer &lt;key&gt;</code>. Each phrase
@@ -43,7 +43,7 @@ export default function Docs() {
             of the DiCo-NLI development set. No API key is needed; any other pair returns status 422. Scores are 1 for the
             labelled relation and 0 for the others.
           </p>
-          <table className="plain">
+          <table className="manifest">
             <thead><tr><th>A</th><th>B</th><th>language</th><th>relation</th></tr></thead>
             <tbody>
               {DEMO_EXAMPLES.map((e) => (
@@ -55,7 +55,7 @@ export default function Docs() {
       )}
 
       <h2>Relations</h2>
-      <table className="plain">
+      <table className="manifest">
         <thead><tr><th>relation</th><th>meaning for (A, B)</th><th>task label</th></tr></thead>
         <tbody>
           <tr><td className="n">same</td><td>A and B mean the same</td><td className="n">EQUIVALENCE</td></tr>
@@ -91,7 +91,7 @@ export default function Docs() {
       <p>Status of the gateway, the store and the model service. No key needed.</p>
 
       <h2>Limits and errors</h2>
-      <table className="plain">
+      <table className="manifest">
         <thead><tr><th>status</th><th>meaning</th></tr></thead>
         <tbody>
           <tr><td className="n">401</td><td>missing or invalid API key</td></tr>
@@ -105,6 +105,6 @@ export default function Docs() {
         Every response carries <code>x-ratelimit-limit</code>, <code>x-ratelimit-remaining</code> and{" "}
         <code>x-ratelimit-reset</code> (seconds).
       </p>
-    </div>
+    </div></div>
   );
 }

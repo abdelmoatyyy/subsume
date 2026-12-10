@@ -10,7 +10,7 @@ subsume/
 ├── web/                   Next.js: playground, docs, /api gateway (public)
 │   ├── app/               pages and API routes
 │   ├── lib/               keys, limits, cache, model client, validation
-│   ├── components/        playground and Euler diagram
+│   ├── components/        playground and the 3D packing table (three.js)
 │   ├── scripts/           create-key.ts
 │   └── tests/             vitest
 ├── inference/             FastAPI model service (private, Docker)
@@ -18,6 +18,7 @@ subsume/
 │   ├── training/          train_final.py: train and publish the production model
 │   ├── tests/             pytest (offline, tiny models)
 │   └── Dockerfile
+├── DESIGN.md              visual system: the packing table
 ├── docker-compose.yml     run both locally
 └── .github/workflows/     CI: tests, web build, image build
 ```

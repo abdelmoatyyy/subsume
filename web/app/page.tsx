@@ -1,105 +1,106 @@
 import { Playground } from "@/components/Playground";
 import { DEMO_EXAMPLES, isDemo } from "@/lib/demo";
 
-function Glyph({ kind }: { kind: "inside" | "add" | "match" }) {
-  const big = <circle cx="40" cy="30" r="26" fill="none" stroke="var(--b)" strokeWidth="2" />;
-  return (
-    <svg width="80" height="60" viewBox="0 0 80 60" aria-hidden="true">
-      {big}
-      {kind === "inside" && <circle cx="34" cy="34" r="12" fill="var(--a)" fillOpacity="0.85" />}
-      {kind === "add" && <circle cx="40" cy="30" r="12" fill="none" stroke="var(--a)" strokeWidth="2" strokeDasharray="4 3" />}
-      {kind === "match" && <circle cx="46" cy="27" r="14" fill="var(--a)" fillOpacity="0.25" stroke="var(--a)" strokeWidth="2" />}
-    </svg>
-  );
-}
-
 const curl = `curl https://YOUR-DOMAIN/api/v1/relate \\
-  -H "Authorization: Bearer $SUBSUME_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"a": "trail running shoes", "b": "running shoes"}'`;
+  -d '{"a": "from deep Mediterranean Sea",
+       "b": "in Mediterranean"}'`;
 
 const response = `{
-  "a": "trail running shoes",
-  "b": "running shoes",
   "relation": "narrower",
   "label": "FORWARD_ENTAILMENT",
-  "confidence": 0.91,
-  "scores": { "same": 0.05, "narrower": 0.91,
-              "broader": 0.01, "unrelated": 0.03 },
   "reverse": "broader",
-  "model": "subsume-mdeberta-v1",
-  "mode": "finetuned"
+  "scores": { "same": 0, "narrower": 1,
+              "broader": 0, "unrelated": 0 },
+  "mode": "demo"
 }`;
 
 export default function Home() {
+  const demo = isDemo();
   return (
     <>
-      <section className="wrap hero">
-        <h1>Which term contains the other?</h1>
-        <p className="lead">
-          Similarity search tells you two terms are close. Subsume tells you which way they point: the same,
-          narrower, broader or unrelated, in English, Spanish and Basque, and the same answer whichever order you ask in.
+      <section className="wrap table">
+        <h1>Which one goes in the box?</h1>
+        <p className="lede">
+          Similarity search says two terms are close. Subsume says which way they point: the same, narrower, broader or
+          unrelated. It works in English, Spanish and Basque, and swapping the terms always gives the mirrored answer.
         </p>
-        <Playground demo={isDemo()} demoExamples={DEMO_EXAMPLES.map((e) => [e.a, e.b] as [string, string])} />
+        <Playground demo={demo} demoExamples={DEMO_EXAMPLES.map((e) => [e.a, e.b] as [string, string])} />
       </section>
 
       <section className="band" id="uses">
         <div className="wrap">
-          <h2>Where direction matters</h2>
-          <p>A wrong direction puts a product in the wrong category, narrows a search that should widen, or matches a junior candidate to a senior role.</p>
-          <div className="uses">
-            <div>
-              <Glyph kind="inside" />
-              <h3>Catalog and taxonomy mapping</h3>
-              <p>Place each supplier category under the most specific node of your taxonomy that contains it.</p>
-              <div className="pair">women&apos;s trail shoes → running shoes</div>
-            </div>
-            <div>
-              <Glyph kind="add" />
-              <h3>Safe query broadening</h3>
-              <p>When a search returns nothing, add broader terms only. Never swap in a narrower one.</p>
-              <div className="pair">wireless earbuds → headphones</div>
-            </div>
-            <div>
-              <Glyph kind="match" />
-              <h3>Skills and job titles</h3>
-              <p>A candidate qualifies when their title is the same as, or narrower than, the role asked for.</p>
-              <div className="pair">senior python developer → python developer</div>
-            </div>
+          <h2>Where the direction matters</h2>
+          <p className="intro">
+            Get the direction wrong and a product lands in the wrong category, a search narrows when it should widen, or a
+            junior candidate is matched to a senior job.
+          </p>
+          <div className="sheet">
+            <table className="manifest">
+              <thead>
+                <tr><th>Job</th><th>Box A</th><th>Box B</th><th>Verdict</th><th>So you</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Map supplier categories onto your taxonomy</td>
+                  <td className="ta">women&apos;s trail running shoes</td>
+                  <td className="tb">running shoes</td>
+                  <td className="verdict-cell">A goes in B</td>
+                  <td>file it under running shoes</td>
+                </tr>
+                <tr>
+                  <td>Widen a search that found nothing</td>
+                  <td className="ta">wireless earbuds</td>
+                  <td className="tb">headphones</td>
+                  <td className="verdict-cell">A goes in B</td>
+                  <td>add headphones; never swap in a narrower term</td>
+                </tr>
+                <tr>
+                  <td>Match a candidate to a job</td>
+                  <td className="ta">Senior Python developer</td>
+                  <td className="tb">Python developer</td>
+                  <td className="verdict-cell">A goes in B</td>
+                  <td>the candidate qualifies for the role</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p className="caption">Illustrative pairs. {demo ? "This demo answers only the ten packing slips above." : ""}</p>
         </div>
       </section>
 
       <section className="band" id="api">
         <div className="wrap">
-          <h2>One call per pair, or a hundred</h2>
-          <p>
-            Send two terms, get the relation, a score for each of the four answers, and the answer for the reverse order.
-            Batches of up to 100 pairs and whole taxonomy mappings use the same key. See the <a href="/docs">API docs</a>.
+          <h2>One pair per call, or a hundred</h2>
+          <p className="intro">
+            Send two terms; get the relation, a score for each of the four answers and the answer for the reverse order.
+            Batches of up to 100 pairs and whole taxonomy mappings work the same way. See the <a href="/docs">API docs</a>.
           </p>
-          <div className="cols">
-            <pre className="code"><code>{curl}</code></pre>
-            <pre className="code"><code>{response}</code></pre>
+          <div className="sheet waybill">
+            <pre><code>{curl}</code></pre>
+            <pre><code>{response}</code></pre>
           </div>
-          <p className="sub" style={{ marginTop: 12 }}>The response shows the format; the numbers in it are illustrative.</p>
+          {demo && <p className="caption">This is the demo&apos;s real answer for that pair. With the trained model the scores are probabilities and an API key is required.</p>}
         </div>
       </section>
 
       <section className="band" id="pricing">
         <div className="wrap">
-          <h2>Pricing</h2>
-          <p>Pay for the pairs you score. Cached repeats count too, but are answered instantly.</p>
-          <table className="plain">
-            <thead>
-              <tr><th>Plan</th><th>Per month</th><th>Pairs included</th><th>Beyond that</th><th>Requests per minute</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Free</td><td className="n">€0</td><td className="n">1,000</td><td>stops at the limit</td><td className="n">20</td></tr>
-              <tr><td>Startup</td><td className="n">€49</td><td className="n">100,000</td><td className="n">€0.50 / 1,000</td><td className="n">60</td></tr>
-              <tr><td>Business</td><td className="n">€499</td><td className="n">2,000,000</td><td className="n">€0.30 / 1,000</td><td className="n">600</td></tr>
-              <tr><td>Enterprise</td><td>custom</td><td>custom</td><td>on-premise model, SLA</td><td>custom</td></tr>
-            </tbody>
-          </table>
+          <h2>Rates</h2>
+          <p className="intro">Pay for the pairs you score. Repeated pairs come from the cache, so they return instantly.</p>
+          <div className="sheet">
+            <table className="manifest">
+              <thead>
+                <tr><th>Plan</th><th>Per month</th><th>Pairs included</th><th>Beyond that</th><th>Requests per minute</th></tr>
+              </thead>
+              <tbody>
+                <tr><td className="verdict-cell">Free</td><td className="n">€0</td><td className="n">1,000</td><td>stops at the limit</td><td className="n">20</td></tr>
+                <tr><td className="verdict-cell">Startup</td><td className="n">€49</td><td className="n">100,000</td><td className="n">€0.50 per 1,000</td><td className="n">60</td></tr>
+                <tr><td className="verdict-cell">Business</td><td className="n">€499</td><td className="n">2,000,000</td><td className="n">€0.30 per 1,000</td><td className="n">600</td></tr>
+                <tr><td className="verdict-cell">Enterprise</td><td>custom</td><td>custom</td><td>on-premise model, SLA</td><td>custom</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </>

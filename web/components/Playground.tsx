@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Euler } from "./Euler";
-import { RELATIONS, type Relation } from "@/lib/relations";
+import { PackingScene, type Stage } from "./PackingScene";
+import type { Relation } from "@/lib/relations";
 
 interface Answer {
   a: string;
   b: string;
   relation: Relation;
-  confidence: number;
-  scores: Record<Relation, number>;
   reverse: Relation;
   model: string;
   mode: string;
@@ -23,34 +21,63 @@ const MODEL_EXAMPLES: [string, string][] = [
   ["opens", "begins operation"],
 ];
 
-const VERB: Record<Relation, string> = {
-  same: "means the same as",
-  narrower: "is narrower than",
-  broader: "is broader than",
-  unrelated: "and",
+const STAMP: Record<Relation, { word: string; ink: "a" | "b" | "ink" }> = {
+  same: { word: "Same box", ink: "ink" },
+  narrower: { word: "A goes in B", ink: "a" },
+  broader: { word: "B goes in A", ink: "b" },
+  unrelated: { word: "Separate", ink: "ink" },
 };
 
-const EXPLAIN: Record<Relation, (a: string, b: string) => string> = {
-  same: () => "Either term can replace the other.",
-  narrower: (a, b) => `Everything that is “${a}” is also “${b}”, so it belongs under that category.`,
-  broader: (a, b) => `Everything that is “${b}” is also “${a}”, so “${b}” belongs under it.`,
-  unrelated: () => "Neither term contains the other.",
-};
+const clean = (s: string) => s.trim().replace(/\s+/g, " ");
+
+function Verdict({ ans }: { ans: Answer }) {
+  const A = <span className="ta">“{ans.a}”</span>;
+  const B = <span className="tb">“{ans.b}”</span>;
+  const line = {
+    same: <>{A} and {B} mean the same: either can replace the other.</>,
+    narrower: <>{A} is narrower than {B}: everything that is {A} is also {B}.</>,
+    broader: <>{A} is broader than {B}: everything that is {B} is also {A}.</>,
+    unrelated: <>{A} and {B} are unrelated: neither one contains the other.</>,
+  }[ans.relation];
+  return (
+    <p className="verdict">
+      {line}
+      <small>
+        Swap the boxes and the answer is “{ans.reverse}”.{" "}
+        {ans.mode === "demo"
+          ? "Answer from the official label in the DiCo-NLI development set; our SemEval system gets it right."
+          : ans.mode === "finetuned"
+            ? `Model: ${ans.model}.`
+            : `Preview model (${ans.mode}): ${ans.model}.`}
+      </small>
+    </p>
+  );
+}
+
+function SwapIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h14l-4-4" />
+      <path d="M20 16H6l4 4" />
+    </svg>
+  );
+}
 
 export function Playground({ demo = false, demoExamples = [] }: { demo?: boolean; demoExamples?: [string, string][] }) {
-  const EXAMPLES = demo ? demoExamples : MODEL_EXAMPLES;
-  const [a, setA] = useState(EXAMPLES[0][0]);
-  const [b, setB] = useState(EXAMPLES[0][1]);
+  const examples = demo ? demoExamples : MODEL_EXAMPLES;
+  const [a, setA] = useState(examples[3]?.[0] ?? examples[0][0]);
+  const [b, setB] = useState(examples[3]?.[1] ?? examples[0][1]);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [stage, setStage] = useState<Stage>("idle");
+  const [play, setPlay] = useState(0);
+  const [stamped, setStamped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [fix, setFix] = useState<Relation>("same");
-  const [sent, setSent] = useState(false);
 
-  async function relate(x = a, y = b) {
+  async function pack(x = a, y = b) {
     setBusy(true);
     setErr(null);
-    setSent(false);
+    setStamped(false);
     try {
       const res = await fetch("/api/playground", {
         method: "POST",
@@ -60,119 +87,104 @@ export function Playground({ demo = false, demoExamples = [] }: { demo?: boolean
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? `error ${res.status}`);
       setAnswer(body);
+      setStage(body.relation);
+      setPlay((n) => n + 1);
     } catch (e) {
+      setAnswer(null);
+      setStage("idle");
+      setPlay((n) => n + 1);
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
 
-  async function sendFix() {
-    if (!answer) return;
-    const res = await fetch("/api/playground/feedback", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ a: answer.a, b: answer.b, expected: fix, consent: true }),
-    });
-    setSent(res.ok);
-  }
-
-  const shown = answer && answer.a === a.trim().replace(/\s+/g, " ") && answer.b === b.trim().replace(/\s+/g, " ") ? answer : null;
+  const current = answer && answer.a === clean(a) && answer.b === clean(b) ? answer : null;
+  const stamp = current && stamped ? STAMP[current.relation] : null;
 
   return (
-    <div className="play">
+    <>
+      <div className="stage">
+        <PackingScene stage={current ? stage : "idle"} playKey={play} a={clean(a)} b={clean(b)} onLanded={() => setStamped(true)} />
+        {stamp && (
+          <div key={play} className={`stamp land ${stamp.ink}`} aria-hidden="true">
+            {stamp.word}
+          </div>
+        )}
+      </div>
+
       <form
-        className="inputs"
+        className="labels"
         onSubmit={(e) => {
           e.preventDefault();
-          void relate();
+          void pack();
         }}
       >
-        <div className="field a">
-          <label htmlFor="pa">Term A</label>
-          <input id="pa" value={a} maxLength={200} onChange={(e) => setA(e.target.value)} autoComplete="off" />
+        <div className="label a">
+          <span className="tag" aria-hidden="true">A</span>
+          <div className="field">
+            <label htmlFor="term-a">Box A</label>
+            <input id="term-a" value={a} maxLength={200} autoComplete="off" spellCheck={false} onChange={(e) => setA(e.target.value)} />
+          </div>
         </div>
-        <button type="button" className="swap" aria-label="Swap A and B" title="Swap A and B" onClick={() => { setA(b); setB(a); if (answer) void relate(b, a); }}>
-          ⇄
+        <button
+          type="button"
+          className="swap"
+          aria-label="Swap the boxes"
+          title="Swap the boxes"
+          onClick={() => {
+            setA(b);
+            setB(a);
+            if (current) void pack(b, a);
+          }}
+        >
+          <SwapIcon />
         </button>
-        <div className="field b">
-          <label htmlFor="pb">Term B</label>
-          <input id="pb" value={b} maxLength={200} onChange={(e) => setB(e.target.value)} autoComplete="off" />
+        <div className="label b">
+          <span className="tag" aria-hidden="true">B</span>
+          <div className="field">
+            <label htmlFor="term-b">Box B</label>
+            <input id="term-b" value={b} maxLength={200} autoComplete="off" spellCheck={false} onChange={(e) => setB(e.target.value)} />
+          </div>
         </div>
-        <button className="go" type="submit" disabled={busy || !a.trim() || !b.trim()}>
-          {busy ? "Relating…" : "Relate"}
-        </button>
+        <div className="actions" style={{ gridColumn: "1 / -1" }}>
+          <button className="pack" type="submit" disabled={busy || !clean(a) || !clean(b)}>
+            {busy ? "Packing…" : "Pack it"}
+          </button>
+          <div aria-live="polite">
+            {err && <p className="err">{err}</p>}
+            {current && <Verdict ans={current} />}
+            {!current && !err && (
+              <p className="verdict">
+                <small>
+                  {demo
+                    ? "Pick a packing slip below, or type one of its pairs, and press Pack it. The narrower term drops into the broader one."
+                    : "Type two terms and press Pack it. The narrower term drops into the broader one."}
+                </small>
+              </p>
+            )}
+          </div>
+        </div>
       </form>
 
-      <div className="examples">
-        <span>{demo ? "Demo pairs:" : "Try:"}</span>
-        {EXAMPLES.map(([x, y]) => (
-          <button key={x} type="button" onClick={() => { setA(x); setB(y); void relate(x, y); }}>
-            {x} / {y}
+      <div className="slips">
+        <span>{demo ? "Demo pairs" : "Try"}</span>
+        {examples.map(([x, y]) => (
+          <button
+            key={x}
+            type="button"
+            className="slip"
+            aria-pressed={clean(a) === x && clean(b) === y}
+            onClick={() => {
+              setA(x);
+              setB(y);
+              void pack(x, y);
+            }}
+          >
+            <b>{x}</b> / <i>{y}</i>
           </button>
         ))}
       </div>
-
-      <div className="result" aria-live="polite">
-        <Euler relation={shown?.relation ?? "idle"} a={a} b={b} />
-        <div>
-          {err && <p className="err">{err}</p>}
-          {!shown && !err && (
-            <p className="sub">
-              {demo
-                ? "This demo answers the ten pairs above, in either order. Pick one, or swap A and B to see the mirrored answer."
-                : "Type two terms and press Relate. The diagram shows which one contains the other."}
-            </p>
-          )}
-          {shown && (
-            <>
-              <p className="verdict">
-                <span className="pa">{shown.a}</span> {VERB[shown.relation]} <span className="pb">{shown.b}</span>
-                {shown.relation === "unrelated" ? " are unrelated" : ""}
-              </p>
-              <p className="sub">
-                {EXPLAIN[shown.relation](shown.a, shown.b)} Asked the other way round, the answer is “{shown.reverse}”.
-              </p>
-              {shown.mode !== "demo" && (<ul className="bars">
-                {RELATIONS.map((r) => (
-                  <li key={r} className={r === shown.relation ? "top" : undefined}>
-                    <span>{r}</span>
-                    <span className="track"><span className="fill" style={{ width: `${Math.round(shown.scores[r] * 100)}%`, display: "block" }} /></span>
-                    <span className="num">{shown.scores[r].toFixed(2)}</span>
-                  </li>
-                ))}
-              </ul>)}
-              <div className="meta">
-                {shown.mode === "demo" ? (
-                  <span>Answer taken from the official label in the DiCo-NLI development set. Our SemEval system predicts it correctly.</span>
-                ) : (
-                  <>
-                    <span className={`badge ${shown.mode === "finetuned" ? "" : "preview"}`}>
-                      {shown.mode === "finetuned" ? "fine-tuned model" : shown.mode === "zeroshot" ? "zero-shot preview model" : `${shown.mode} model`}
-                    </span>
-                    <span>{shown.model}</span>
-                  </>
-                )}
-              </div>
-              {shown.mode !== "demo" && <div className="fix">
-                {sent ? (
-                  <span>Thanks, your correction was saved.</span>
-                ) : (
-                  <>
-                    <span>Wrong answer? The right one is</span>
-                    <select value={fix} onChange={(e) => setFix(e.target.value as Relation)} aria-label="Correct relation">
-                      {RELATIONS.filter((r) => r !== shown.relation).map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                    <button type="button" onClick={() => void sendFix()}>Send correction</button>
-                  </>
-                )}
-              </div>}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

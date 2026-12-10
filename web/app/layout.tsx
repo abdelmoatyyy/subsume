@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/big-shoulders-stencil-display/800";
+import "@fontsource-variable/archivo/wdth";
+import "@fontsource/jetbrains-mono/400";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,10 +11,12 @@ export const metadata: Metadata = {
 };
 
 function Mark() {
+  // an open carton, drawn as line
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <circle cx="11" cy="11" r="10" fill="none" stroke="var(--b)" strokeWidth="2" />
-      <circle cx="9" cy="12" r="5" fill="var(--a)" />
+    <svg width="34" height="30" viewBox="0 0 34 30" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 11h24v16H5z" />
+      <path d="M5 11 1 5h12l4 6M29 11l4-6H21l-4 6" />
+      <path d="M12 17h10" />
     </svg>
   );
 }
