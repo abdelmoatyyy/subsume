@@ -1,0 +1,26 @@
+# Local development: both services without Vercel or Redis.
+#   docker compose up --build        then open http://localhost:3000
+# BACKEND=stub needs no model download; remove it to run the real model (downloaded at build time).
+services:
+  inference:
+    build:
+      context: ./inference
+      args:
+        MODEL_ID: ${MODEL_ID:-MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7}
+    environment:
+      SERVICE_TOKEN: local-dev-token
+      BACKEND: ${BACKEND:-stub}
+      PORT: "8000"
+    ports: ["8000:8000"]
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    volumes: ["./web:/app"]
+    command: sh -c "npm ci && npm run build && npm start"
+    environment:
+      INFERENCE_URL: http://inference:8000
+      SERVICE_TOKEN: local-dev-token
+      DEV_API_KEY: sk_local_development_key_123
+      ALLOW_MEMORY_STORE: "1"
+    ports: ["3000:3000"]
+    depends_on: [inference]

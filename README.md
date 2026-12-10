@@ -1,0 +1,167 @@
+# Subsume
+
+An API that tells you how two short terms relate: **same**, **narrower**, **broader** or **unrelated**. It gives the mirrored answer when you swap them, and it works in English, Spanish and Basque, including mixed pairs.
+
+It is built on our system for SemEval-2027 Task 2 (DiCo-NLI): a multilingual NLI encoder fine-tuned jointly on all languages, with every pair in both directions, and decoded in both orders. That system reached 0.810 mean Weighted F1 on the official development set; mDeBERTa base on its own, the model served here, scored 0.801.
+
+```
+subsume/
+├── vercel.full.json       full product: one Vercel project, two services
+├── web/                   Next.js: playground, docs, /api gateway (public)
+│   ├── app/               pages and API routes
+│   ├── lib/               keys, limits, cache, model client, validation
+│   ├── components/        playground and Euler diagram
+│   ├── scripts/           create-key.ts
+│   └── tests/             vitest
+├── inference/             FastAPI model service (private, Docker)
+│   ├── app/               API, model backends, two-order decoding
+│   ├── training/          train_final.py: train and publish the production model
+│   ├── tests/             pytest (offline, tiny models)
+│   └── Dockerfile
+├── docker-compose.yml     run both locally
+└── .github/workflows/     CI: tests, web build, image build
+```
+
+## How it fits together
+
+```
+browser / customer app ──HTTPS──> web (Next.js on Vercel, public)
+                                   │  API key, rate limit, usage, cache  ──> Upstash Redis
+                                   │  service binding INFERENCE_URL + SERVICE_TOKEN header
+                                   ▼
+                                 inference (FastAPI container on Vercel, private)
+                                   │  scores (A, B) and (B, A) in one batch
+                                   ▼
+                                 model weights, baked in at build time from the Hugging Face Hub
+```
+
+The model service has two modes:
+
+- **finetuned** is the four-way model you train with `inference/training/train_final.py`.
+- **zeroshot** is the public multilingual NLI model. Its entailment probability in both directions is mapped to the four relations. It lets the site go live before the trained model is published. It is a preview and its accuracy has not been measured.
+
+Running with `BACKEND=stub` uses a word-overlap rule. It needs no model and is only for development and tests.
+
+## Run it locally
+
+You need two terminals.
+
+```bash
+# 1. model service (stub backend: no download needed)
+cd inference
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+BACKEND=stub SERVICE_TOKEN=devtoken uvicorn app.main:app --port 8000
+
+# 2. web app
+cd web
+npm install
+INFERENCE_URL=http://127.0.0.1:8000 SERVICE_TOKEN=devtoken DEV_API_KEY=sk_local_development_key_123 npm run dev
+```
+
+Open http://localhost:3000. Without Redis variables the gateway keeps keys, limits and the cache in memory, and `DEV_API_KEY` works as an API key:
+
+```bash
+curl -X POST localhost:3000/api/v1/relate -H "Authorization: Bearer sk_local_development_key_123" \
+  -H "Content-Type: application/json" -d '{"a": "trail running shoes", "b": "running shoes"}'
+```
+
+To use the real model locally, leave out `BACKEND=stub`. The service then downloads `MODEL_ID` on first use, which is about 1 GB for mDeBERTa base.
+
+With Docker, `docker compose up --build` does both steps.
+
+## Deploy the demo on Vercel (no model, recommended to start)
+
+The site runs in **demo mode** whenever no model service is configured, so the model never has to be deployed. In demo mode it answers ten hard-coded pairs, in either order, from the official labels of the DiCo-NLI development set (`web/lib/demo.ts`). Our SemEval system predicts all ten correctly. The ten pairs cover all four relations and English, Spanish, Basque and one English–Spanish pair. Any other pair gets a clear "not one of the demo pairs" answer (status 422). No API key, Redis or environment variable is needed.
+
+1. Push this folder to GitHub.
+2. In Vercel, choose **Add New → Project** and import the repository.
+3. Set **Root Directory** to `web`. Vercel detects Next.js.
+4. Click **Deploy**. That's it.
+
+The playground, `/docs` (which lists the ten pairs) and the `/api/v1/*` endpoints all work. In demo mode the endpoints are open, with a limit of 30 requests per minute per IP. To change the examples, edit `DEMO_EXAMPLES` in `web/lib/demo.ts`.
+
+## Deploy the full product on Vercel (with the model)
+
+Rename `vercel.full.json` to `vercel.json`, set the project's Root Directory back to the repository root, and follow the steps below.
+
+The project uses [Vercel Services](https://vercel.com/docs/services) and the [Container runtime](https://vercel.com/docs/functions/runtimes/container). Both are in beta. Vercel's Hobby plan is for non-commercial use only, so a business needs the Pro plan.
+
+1. Push this folder to a GitHub repository. In Vercel, choose **Add New → Project**, import the repository and keep the root directory as the repository root. Vercel reads `vercel.json`:
+   - It builds `web` with Next.js and `inference` from its Dockerfile.
+   - It routes all public traffic to `web`.
+   - It injects the private URL of `inference` into `web` as `INFERENCE_URL`.
+2. **Storage → Marketplace → Upstash for Redis.** Create a database and connect it to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the code reads.
+3. **Settings → Environment Variables:**
+   - `SERVICE_TOKEN`: the output of `openssl rand -hex 32`.
+   - `MODEL_ID`: optional. Leave it unset to serve the zero-shot preview; set it to your fine-tuned model once it is published.
+   - `HF_TOKEN`: only if that model repository is private.
+   - `MODEL_VERSION`: change it whenever the model changes, so old cached answers are not served.
+4. Deploy, then check `https://<your-domain>/api/health`. It should return `"ok": true`.
+5. Create customer keys from your machine:
+   ```bash
+   cd web && npx vercel link && npx vercel env pull .env.local
+   set -a && . ./.env.local && set +a && npm run create-key -- customer@company.com startup
+   ```
+
+**Model weights and the container build.** The Dockerfile downloads the model into the image, using its `MODEL_ID` build argument, so a cold start doesn't wait for the network. If you set a different `MODEL_ID` as a project variable, the service notices that the baked model is not the one asked for and downloads the right one on first use. To bake your own model in, change the `ARG MODEL_ID=` default in `inference/Dockerfile`.
+
+**Other hosts.** The same `inference` image runs unchanged on Google Cloud Run, Fly.io or Render. Deploy it there, remove the `inference` service and its binding from `vercel.json`, and set `INFERENCE_URL` on the web project by hand.
+
+## Train and publish the production model
+
+Run this on a free Kaggle or Colab GPU:
+
+```bash
+git clone https://github.com/ilopezgazpio/SemEval-2027-Task-2-DiCo-NLI task
+pip install -r inference/training/requirements.txt
+export HF_TOKEN=...   # write access
+python inference/training/train_final.py --data task/final_data --out subsume-mdeberta-v1 \
+    --push your-org/subsume-mdeberta-v1
+```
+
+The script uses the same recipe as the paper:
+
+- multilingual views;
+- each pair plus its reversed copy in every batch;
+- NEG weight 0.5;
+- 4 epochs.
+
+It prints the development Weighted F1 of the four tracks. Publish the model only if the mean is close to the 0.801 we measured for this model. Then set `MODEL_ID=your-org/subsume-mdeberta-v1` and `MODEL_VERSION=v2` in Vercel and redeploy.
+
+To retrain with customer corrections, export the `feedback` list from Redis and keep only entries with `consent: true`. Write them as a CSV with columns `a,b,label`, where label is the task label such as `FORWARD_ENTAILMENT`, and pass it with `--extra`.
+
+## API
+
+| Method and path | Body | Limit |
+| --- | --- | --- |
+| `POST /api/v1/relate` | `{a, b}` | phrases of 1 to 200 characters |
+| `POST /api/v1/relate/batch` | `{pairs: [{a, b}]}` | 100 pairs |
+| `POST /api/v1/map` | `{terms, taxonomy, top?}` | 2,000 term × node pairs |
+| `POST /api/v1/feedback` | `{a, b, expected, consent?}` | |
+| `POST /api/playground` | `{a, b}` | no key; 10 per minute per IP |
+| `GET /api/health` | | |
+
+Authenticate with `Authorization: Bearer <key>`. The full reference is at `/docs` on the running site.
+
+## Tests
+
+```bash
+cd web && npm test && npm run build        # 8 unit tests + production build
+cd inference && pytest -q                  # 9 tests with tiny offline models
+```
+
+CI runs both, and also builds the Docker image, on every push and pull request.
+
+**What was verified before hand-over:**
+
+- Both test suites pass.
+- The web app builds.
+- Both services were run together locally and every endpoint was exercised: keys, rate limits, cache, validation, map, feedback, and the token check on the model service.
+- The training script was run end to end with a tiny model.
+
+**Not yet verified:**
+
+- A real deployment on Vercel.
+- A Docker image build. The sandbox used here could not reach Docker Hub; the CI job builds the image.
+- The accuracy of the zero-shot preview mode.
